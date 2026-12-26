@@ -19,6 +19,7 @@ uv run python -m tracer.download   # about 760 MB, saved to data/raw/
 uv run python -m tracer.baselines  # trains and tests the baseline models
 uv run python -m tracer.gnn        # trains and tests GraphSAGE
 uv run python -m tracer.connections  # real vs. shuffled vs. no links
+uv run python -m tracer.hybrid     # adds graph information to XGBoost
 uv run pytest
 ```
 

@@ -57,7 +57,47 @@ Reading:
   own-feature gap is within its interval of zero.
 - With links or without, no version beat the tree models or held up after step 43.
 
+## Does graph information improve the best model?
+
+`uv run python -m tracer.hybrid`
+
+XGBoost with graph information added as extra features, tuned separately each
+time. "Neighbours" are averages of the features of a transaction's senders,
+receivers and senders' senders. "GNN" is GraphSAGE's score; training rows were
+scored by GraphSAGE models that never saw their time step.
+
+| XGBoost with | PR-AUC | F1 at 0.5 | Precision@100, labeled only | Precision@100, full queue |
+|---|---|---|---|---|
+| Own | 0.789 [0.579, 0.892] | 0.779 | 0.439 | 0.279 |
+| Own + shuffled neighbours | 0.790 [0.581, 0.891] | 0.787 | 0.438 | 0.273 |
+| Own + neighbours | 0.804 [0.604, 0.901] | 0.811 | 0.453 | 0.286 |
+| All (the baseline) | 0.802 [0.602, 0.899] | 0.809 | 0.447 | 0.295 |
+| All + neighbours | 0.814 [0.617, 0.906] | 0.822 | 0.475 | 0.287 |
+| All + GNN | 0.802 [0.600, 0.899] | 0.817 | 0.445 | 0.288 |
+| All + neighbours + GNN | 0.808 [0.610, 0.903] | 0.818 | 0.460 | 0.282 |
+
+| PR-AUC difference | Mean |
+|---|---|
+| (Own + neighbours) minus own | +0.015 [0.007, 0.025] |
+| (Own + neighbours) minus (own + shuffled neighbours) | +0.014 [0.007, 0.024] |
+| All minus own | +0.013 [0.004, 0.027] |
+| (All + neighbours) minus all | +0.012 [0.002, 0.029] |
+| (All + GNN) minus all | +0.001 [-0.007, 0.010] |
+| (All + neighbours + GNN) minus all | +0.007 [-0.002, 0.024] |
+
+Reading:
+
+- Neighbour averages give a small improvement, and shuffled neighbours do not,
+  so for XGBoost the gain comes from the real links.
+- GraphSAGE's score adds nothing measurable on top of the supplied features.
+- None of this fixes step 43: the best version reaches PR-AUC 0.065 on steps
+  43-49 and catches about 2% of illicit transactions.
+- The improvement does not show up in the full queue, where unlabeled
+  transactions count as misses.
+
 ## Limitations
+
+- The six hybrid comparisons are not corrected for multiple testing.
 
 - The own-features, no-links version is unstable: its seeds range from 0.473 to
   0.727, so the size of its gaps is uncertain.
