@@ -4,7 +4,7 @@ Ranks suspicious Bitcoin transactions, shows why each was flagged, traces the
 money, and warns when the model has gone stale. See
 [project-overview.md](project-overview.md) for the plan.
 
-Status: experiments done, app backend ready, web page not started. Results:
+Status: experiments done, the app runs locally and is not deployed yet. Results:
 [baselines](docs/baseline-results.md), [graph models](docs/graph-results.md),
 [unseen senders](docs/sender-results.md), [drift alarm](docs/drift-results.md),
 [retraining](docs/retraining-results.md) and
@@ -42,6 +42,18 @@ uv run uvicorn tracer.app.api:app --port 8010
 Then open http://localhost:8010/docs to try it. To use your own Postgres, set
 `DATABASE_URL`, for example `postgresql:///tracer`. Loading replaces the app's
 four tables: `periods`, `transactions`, `links` and `reasons`.
+
+## Run the web page
+
+Needs [Node](https://nodejs.org) 24 or newer, with the backend above running.
+
+```sh
+cd web
+npm install
+npm run build
+npm start        # http://localhost:3010
+npm test
+```
 
 ## Data
 
