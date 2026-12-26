@@ -6,7 +6,8 @@ money, and warns when the model has gone stale. See
 
 Status: experiments done, app not started. Results:
 [baselines](docs/baseline-results.md), [graph models](docs/graph-results.md),
-[drift alarm](docs/drift-results.md) and [retraining](docs/retraining-results.md).
+[unseen senders](docs/sender-results.md), [drift alarm](docs/drift-results.md) and
+[retraining](docs/retraining-results.md).
 
 ## Setup
 
@@ -22,6 +23,7 @@ uv run python -m tracer.connections  # real vs. shuffled vs. no links
 uv run python -m tracer.hybrid     # adds graph information to XGBoost
 uv run python -m tracer.drift      # drift alarm
 uv run python -m tracer.retraining # retraining policies and label delays
+uv run python -m tracer.senders    # does it just recognize senders?
 uv run pytest
 ```
 

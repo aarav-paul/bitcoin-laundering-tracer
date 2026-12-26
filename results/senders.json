@@ -1,0 +1,89 @@
+{
+  "test_counts": {
+    "illicit": {
+      "transactions": 1083,
+      "seen_sender": 2
+    },
+    "licit": {
+      "transactions": 15263,
+      "seen_sender": 5368
+    }
+  },
+  "illicit_senders_in_past": {
+    "senders": 2760,
+    "transactions": 3462,
+    "largest": [
+      420,
+      19,
+      12,
+      9,
+      5
+    ]
+  },
+  "memorization": {
+    "random_forest": {
+      "everyone": {
+        "sender_may_be_seen": 0.9896096953701354,
+        "sender_unseen": 0.8810729583681441,
+        "drop": 0.10853673700199129,
+        "drop_ci95": [
+          0.026792156232216473,
+          0.19310970357404475
+        ]
+      },
+      "without_largest_sender": {
+        "sender_may_be_seen": 0.9871182718405409,
+        "sender_unseen": 0.9826132321235391,
+        "drop": 0.00450503971700178,
+        "drop_ci95": [
+          0.002140952792610082,
+          0.008406175023525246
+        ]
+      }
+    },
+    "xgboost": {
+      "everyone": {
+        "sender_may_be_seen": 0.9934439724906797,
+        "sender_unseen": 0.894139361666788,
+        "drop": 0.09930461082389175,
+        "drop_ci95": [
+          0.02220726399888369,
+          0.176451346662901
+        ]
+      },
+      "without_largest_sender": {
+        "sender_may_be_seen": 0.991969114904844,
+        "sender_unseen": 0.9903374270715825,
+        "drop": 0.0016316878332615081,
+        "drop_ci95": [
+          0.0007264215406530605,
+          0.002893791611838955
+        ]
+      }
+    }
+  },
+  "test": {
+    "random_forest": {
+      "pr_auc_all": 0.7933361534075463,
+      "pr_auc_unseen": 0.7970386197549545,
+      "pr_auc_unseen_ci95": [
+        0.5861097915869123,
+        0.9035006794638929
+      ],
+      "pr_auc_control": 0.8142599895248674,
+      "licit_flagged_seen": 0.0,
+      "licit_flagged_unseen": 0.004628600303183426
+    },
+    "xgboost": {
+      "pr_auc_all": 0.8018121448258555,
+      "pr_auc_unseen": 0.8084159683020342,
+      "pr_auc_unseen_ci95": [
+        0.6047384634689522,
+        0.9105554160063324
+      ],
+      "pr_auc_control": 0.8229484554885479,
+      "licit_flagged_seen": 7.451564828614009e-05,
+      "licit_flagged_unseen": 0.007276402223345124
+    }
+  }
+}
