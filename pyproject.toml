@@ -5,8 +5,18 @@ description = "Ranks suspicious Bitcoin transactions, explains the flags, and de
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "fastapi",
     "pandas>=3.1.2",
+    "psycopg[binary,pool]",
     "pyarrow>=27.0.0",
+    "uvicorn",
+]
+
+# The app only needs the packages above. The experiments also need "ml", which is
+# installed by default. Leave it out with `uv sync --no-default-groups`.
+[dependency-groups]
+dev = ["httpx", "pytest"]
+ml = [
     "scikit-learn>=1.10.0",
     "scipy>=1.18.1",
     "torch<2.16",
@@ -14,8 +24,8 @@ dependencies = [
     "xgboost>=3.5.0",
 ]
 
-[dependency-groups]
-dev = ["pytest"]
+[tool.uv]
+default-groups = ["dev", "ml"]
 
 [build-system]
 requires = ["hatchling"]

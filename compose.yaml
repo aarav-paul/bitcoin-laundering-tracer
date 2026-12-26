@@ -1,0 +1,16 @@
+# Database for the app. Only reachable from this computer.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: tracer
+      POSTGRES_PASSWORD: tracer
+      POSTGRES_DB: tracer
+    ports: ["127.0.0.1:5433:5432"]
+    volumes: ["db:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "tracer"]
+      interval: 2s
+      retries: 30
+volumes:
+  db:
