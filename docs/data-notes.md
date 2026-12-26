@@ -27,3 +27,10 @@ Classes: 1 illicit, 2 licit, 3 unknown.
 - **One wallet sent 420 illicit transactions**, all in steps 23-32. The next
   highest sent 13.
 - **No edge crosses a time step.** Links across time must go through wallets.
+
+## Decisions
+
+- **Transactions with missing values are left out** of training and scoring
+  (965 of 203,769, none illicit). The report must say so, and include a side
+  check with them kept in. Published results may include them, so comparisons
+  are not exact.

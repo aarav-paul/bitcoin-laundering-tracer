@@ -5,9 +5,9 @@
 
 import pandas as pd
 
+from tracer.data import ILLICIT, LICIT, UNKNOWN
 from tracer.download import RAW_DIR
 
-ILLICIT, LICIT, UNKNOWN = 1, 2, 3
 PERIODS = {"train": (1, 29), "tune": (30, 34), "test": (35, 49)}
 TOP_K = 100
 
