@@ -20,6 +20,7 @@ uv run python -m tracer.baselines  # trains and tests the baseline models
 uv run python -m tracer.gnn        # trains and tests GraphSAGE
 uv run python -m tracer.connections  # real vs. shuffled vs. no links
 uv run python -m tracer.hybrid     # adds graph information to XGBoost
+uv run python -m tracer.drift      # drift alarm
 uv run pytest
 ```
 
