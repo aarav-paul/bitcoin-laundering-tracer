@@ -4,15 +4,17 @@ Ranks suspicious Bitcoin transactions, shows why each was flagged, traces the
 money, and warns when the model has gone stale. See
 [project-overview.md](project-overview.md) for the plan.
 
-Status: early development. No results yet.
+Status: baselines done. See [docs/baseline-results.md](docs/baseline-results.md).
 
 ## Setup
 
-Requires [uv](https://docs.astral.sh/uv/).
+Requires [uv](https://docs.astral.sh/uv/). On a Mac, XGBoost also needs
+`brew install libomp`.
 
 ```sh
 uv sync
 uv run python -m tracer.download   # about 760 MB, saved to data/raw/
+uv run python -m tracer.baselines  # trains and tests the baseline models
 uv run pytest
 ```
 
