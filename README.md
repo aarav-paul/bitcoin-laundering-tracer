@@ -4,9 +4,9 @@ Ranks suspicious Bitcoin transactions, shows why each was flagged, traces the
 money, and warns when the model has gone stale. See
 [project-overview.md](project-overview.md) for the plan.
 
-Status: baselines and a first graph model done. See
-[docs/baseline-results.md](docs/baseline-results.md) and
-[docs/graph-results.md](docs/graph-results.md).
+Status: experiments done, app not started. Results:
+[baselines](docs/baseline-results.md), [graph models](docs/graph-results.md),
+[drift alarm](docs/drift-results.md) and [retraining](docs/retraining-results.md).
 
 ## Setup
 
@@ -21,6 +21,7 @@ uv run python -m tracer.gnn        # trains and tests GraphSAGE
 uv run python -m tracer.connections  # real vs. shuffled vs. no links
 uv run python -m tracer.hybrid     # adds graph information to XGBoost
 uv run python -m tracer.drift      # drift alarm
+uv run python -m tracer.retraining # retraining policies and label delays
 uv run pytest
 ```
 
