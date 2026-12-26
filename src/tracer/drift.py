@@ -40,7 +40,11 @@ SAMPLE = 20_000  # training rows used to compare feature distributions
 
 
 def ks(a: np.ndarray, b: np.ndarray) -> float:
-    """Largest gap between two distributions: 0 means identical, 1 means no overlap."""
+    """Largest gap between two distributions: 0 means identical, 1 means no overlap.
+
+    Missing values are ignored.
+    """
+    a, b = a[~np.isnan(a)], b[~np.isnan(b)]
     return float(ks_2samp(a, b, method="asymp").statistic)
 
 
