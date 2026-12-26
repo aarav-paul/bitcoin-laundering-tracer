@@ -1,4 +1,5 @@
-# Database for the app. Only reachable from this computer.
+# Runs the whole app: docker compose up --build
+# Everything is only reachable from this computer.
 services:
   db:
     image: postgres:17-alpine
@@ -9,8 +10,42 @@ services:
     ports: ["127.0.0.1:5433:5432"]
     volumes: ["db:/var/lib/postgresql/data"]
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "tracer"]
+      test: ["CMD", "pg_isready", "-U", "tracer", "-h", "127.0.0.1"]
       interval: 2s
       retries: 30
+
+  load: # puts made-up data in an empty database, then stops
+    build: .
+    image: tracer-api
+    command: ["python", "-m", "tracer.app.load", "--demo-if-empty"]
+    environment: &database
+      DATABASE_URL: postgresql://tracer:tracer@db:5432/tracer
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    image: tracer-api
+    pull_policy: never # built by "load"
+    environment: *database
+    ports: ["127.0.0.1:8010:8010"]
+    depends_on:
+      load: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://localhost:8010/api/health')"]
+      interval: 3s
+      retries: 20
+
+  web:
+    build: web
+    environment:
+      API_URL: http://api:8010
+    ports: ["127.0.0.1:3010:3010"]
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3010/"]
+      interval: 3s
+      retries: 20
+
 volumes:
   db:

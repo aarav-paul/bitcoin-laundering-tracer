@@ -8,19 +8,20 @@ const LABELS = {
   unknown: "The dataset has no label for this transaction, so nobody can say whether the alert is right.",
 };
 
-function summary(t: Transaction) {
+function summary(t: Transaction, madeUp: boolean) {
   // The 4% is measured on steps 1-34, before any of the alerts shown (docs/alert-results.md).
   if (t.one_to_one) {
-    return "One wallet sent everything to one other wallet, with no change returned. Only about 4% of earlier licit transactions did that, and it is the pattern the model flags most.";
+    const shape = "One wallet sent everything to one other wallet, with no change returned.";
+    return madeUp ? shape : `${shape} Only about 4% of earlier licit transactions did that, and it is the pattern the model flags most.`;
   }
   return `${count(t.sending_wallets, "wallet")} paid ${count(t.receiving_wallets, "wallet")}.`;
 }
 
-export function CaseView({ found: { transaction: t, reasons }, flow }: { found: Case; flow: Flow }) {
+export function CaseView({ found: { transaction: t, reasons }, flow, madeUp }: { found: Case; flow: Flow; madeUp: boolean }) {
   return (
     <article>
       <h2>Transaction {t.tx_id}</h2>
-      <p className="lead">{summary(t)}</p>
+      <p className="lead">{summary(t, madeUp)}</p>
       <dl className="facts">
         <div><dt>Amount</dt><dd>{btc(t.total_btc)}</dd></div>
         <div><dt>Fee</dt><dd>{btc(t.fee_btc)}</dd></div>
@@ -58,12 +59,12 @@ function Evidence({ reasons }: { reasons: Reason[] }) {
           size={hidden} largest={largest} />
         {shown.map((r) => <Row key={r.position} text={r.text} size={r.contribution} largest={largest} />)}
       </ul>
-      <details>
+      {rest.length > 0 && <details>
         <summary>Show {rest.length} smaller reasons</summary>
         <ul className="evidence">
           {rest.map((r) => <Row key={r.position} text={r.text} size={r.contribution} largest={largest} />)}
         </ul>
-      </details>
+      </details>}
     </>
   );
 }

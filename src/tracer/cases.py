@@ -21,6 +21,7 @@ import numpy as np
 import pandas as pd
 
 from tracer import drift
+from tracer.app.text import number
 from tracer.baselines import build
 from tracer.data import (
     ILLICIT, LICIT, NOT_FEATURES, TUNE_END, labeled, load_transactions, split_by_time, to_xy,
@@ -123,7 +124,7 @@ def sentence(column: str, value: float, licit: np.ndarray) -> str:
     prefix = next((p for p in ROLES if column.startswith(p)), "")
     if np.isnan(value):
         return f"{ROLES[prefix].removesuffix(', average')}: none in the data"
-    text = READABLE[column[len(prefix):]][1].format(f"{value:,.4g}" if value < 1000 else f"{value:,.0f}")
+    text = READABLE[column[len(prefix):]][1].format(number(value))
     if prefix:
         text = f"{ROLES[prefix]}: {text}"
     licit = licit[~np.isnan(licit)]

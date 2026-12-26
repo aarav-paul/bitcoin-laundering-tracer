@@ -27,6 +27,7 @@ async function get<T>(path: string): Promise<T | null> {
   return answer.json();
 }
 
+export const getAbout = () => get<{ made_up: boolean }>("/api/about");
 export const getPeriods = async () => (await get<Period[]>("/api/periods")) ?? [];
 export const getAlerts = async (step: number) =>
   (await get<{ alerts: Transaction[] }>(`/api/alerts?step=${step}&limit=100`))?.alerts ?? [];

@@ -90,6 +90,11 @@ def create_app(url: str = DATABASE_URL) -> FastAPI:
         db.execute("SELECT 1 FROM periods LIMIT 1")
         return {"status": "ok"}
 
+    @app.get("/api/about")
+    def about(db: Database) -> dict:
+        """Say whether the data is real or made up."""
+        return db.execute("SELECT made_up FROM about").fetchone()
+
     @app.get("/api/periods")
     def periods(db: Database) -> list[dict]:
         """List the time steps, and whether the model can still be trusted in each."""

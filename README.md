@@ -10,7 +10,25 @@ Status: experiments done, the app runs locally and is not deployed yet. Results:
 [retraining](docs/retraining-results.md) and
 [the alerts themselves](docs/alert-results.md).
 
-## Setup
+## Try the app
+
+Needs Docker with Compose.
+
+```sh
+docker compose up --build    # then open http://localhost:3010
+```
+
+It starts with **made-up example data**, labeled as such on the page. To see the
+real results, run the experiments below as far as `tracer.cases`. Then, with the app
+still running, load them and refresh the page:
+
+```sh
+uv run python -m tracer.app.load
+```
+
+They stay loaded until you run `docker compose down -v`.
+
+## Run the experiments
 
 Requires [uv](https://docs.astral.sh/uv/). On a Mac, XGBoost also needs
 `brew install libomp`.
@@ -29,31 +47,28 @@ uv run python -m tracer.cases      # alerts, reasons and links for the app
 uv run pytest
 ```
 
-## Run the app's backend
+## Develop the app
 
-Needs Docker with Compose, and the commands above up to `tracer.cases`.
+This runs it without Docker, except for the database. The backend:
 
 ```sh
 docker compose up -d --wait db     # Postgres, on port 5433
-uv run python -m tracer.app.load   # fills the database
-uv run uvicorn tracer.app.api:app --port 8010
+uv run python -m tracer.app.load   # fills the database (--demo loads made-up data)
+uv run uvicorn tracer.app.api:app --port 8010   # try it at /docs
 ```
 
-Then open http://localhost:8010/docs to try it. To use your own Postgres, set
-`DATABASE_URL`, for example `postgresql:///tracer`. Loading replaces the app's
-four tables: `periods`, `transactions`, `links` and `reasons`.
-
-## Run the web page
-
-Needs [Node](https://nodejs.org) 24 or newer, with the backend above running.
+The web page needs [Node](https://nodejs.org) 24 or newer:
 
 ```sh
 cd web
 npm install
-npm run build
-npm start        # http://localhost:3010
 npm test
+npm run dev      # http://localhost:3010
 ```
+
+To use your own Postgres, set `DATABASE_URL`, for example `postgresql:///tracer`.
+Loading replaces the app's tables: `about`, `periods`, `transactions`, `links` and
+`reasons`.
 
 ## Data
 

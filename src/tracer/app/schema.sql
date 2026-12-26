@@ -1,4 +1,8 @@
-DROP TABLE IF EXISTS reasons, links, transactions, periods;
+DROP TABLE IF EXISTS reasons, links, transactions, periods, about;
+
+CREATE TABLE about (
+    made_up boolean NOT NULL  -- true when the data comes from demo.py
+);
 
 CREATE TABLE periods (
     step          integer PRIMARY KEY,

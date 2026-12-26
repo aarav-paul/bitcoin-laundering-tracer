@@ -1,5 +1,6 @@
 """These need Postgres: set DATABASE_URL, or run `docker compose up -d db`."""
 
+import os
 import uuid
 
 import pandas as pd
@@ -9,7 +10,9 @@ from fastapi.testclient import TestClient
 from psycopg.conninfo import make_conninfo
 
 from tracer.app.api import MAX_NODES, create_app
-from tracer.app.load import DATABASE_URL, load, prepare
+from tracer.app.demo import make_demo
+from tracer.app.load import DATABASE_URL, is_loaded, load, prepare
+from tracer.app.text import number
 
 # Money flows 1 -> 3, 2 -> 3, 3 -> 4 -> 5 -> 3 (a loop). 100 pays 101 to 180.
 LINKS = [(1, 3), (2, 3), (3, 4), (4, 5), (5, 3), *[(100, n) for n in range(101, 181)]]
@@ -46,6 +49,8 @@ def url():
     try:
         db = psycopg.connect(DATABASE_URL, autocommit=True, connect_timeout=3)
     except psycopg.OperationalError as error:
+        if os.environ.get("REQUIRE_DATABASE"):
+            raise
         pytest.skip(f"Postgres is not running: {error}")
     with db:
         db.execute(f"CREATE SCHEMA {schema}")
@@ -57,7 +62,8 @@ def url():
 
 @pytest.fixture(scope="module")
 def client(url):
-    load(url, prepare(frames()))
+    assert not is_loaded(url)
+    load(url, prepare(frames()), made_up=False)
     with TestClient(create_app(url)) as client:
         yield client
 
@@ -131,5 +137,26 @@ def test_failed_load_keeps_the_old_data(client, url):
     broken = frames()
     broken["links"] = pd.DataFrame({"source": [1], "target": [12345]})  # no such transaction
     with pytest.raises(psycopg.errors.ForeignKeyViolation):
-        load(url, prepare(broken))
+        load(url, prepare(broken), made_up=False)
     assert client.get("/api/transactions/3").status_code == 200
+
+
+def test_made_up_data_loads_and_is_labelled(url):
+    load(url, prepare(make_demo()), made_up=True)
+    with TestClient(create_app(url)) as client:
+        assert client.get("/api/about").json() == {"made_up": True}
+        periods = client.get("/api/periods").json()
+        assert [p["step"] for p in periods if p["stale"]] == list(range(43, 50))
+        for period in periods:
+            alerts = client.get(f"/api/alerts?step={period['step']}&limit=100").json()["alerts"]
+            assert len(alerts) == 100
+            tx = alerts[0]["tx_id"]
+            assert client.get(f"/api/transactions/{tx}").json()["reasons"]
+            assert client.get(f"/api/transactions/{tx}/flow").status_code == 200
+        assert is_loaded(url)
+
+
+@pytest.mark.parametrize("value, text", [
+    (0.00005355, "0.00005355"), (191.0, "191"), (0.018, "0.018"), (11391.86, "11,392"), (0.0, "0")])
+def test_numbers_are_never_scientific(value, text):
+    assert number(value) == text
