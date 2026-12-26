@@ -3,7 +3,7 @@ import pandas as pd
 import pytest
 import torch
 
-from tracer.gnn import fit_scaler, make_graph, predict, train
+from tracer.gnn import GraphSAGE, fit_scaler, make_graph, predict, train, trim
 
 SETTINGS = {"hidden": 8, "layers": 2, "illicit_weight": 1.0}
 
@@ -51,3 +51,19 @@ def test_unlabeled_transactions_do_not_act_as_licit_examples(txs):
     second = train(graph, SETTINGS, epochs=5, seed=0)
     for a, b in zip(first.parameters(), second.parameters()):
         assert torch.equal(a, b)
+
+
+@pytest.mark.parametrize("layers", [2, 3])
+def test_trimmed_training_gives_identical_scores(layers):
+    rng = np.random.default_rng(1)
+    n = 300
+    txs = pd.DataFrame({"txId": np.arange(n), "step": 1,
+                        "class": rng.choice([1, 2, 3], n, p=[0.05, 0.15, 0.8]),
+                        "f1": rng.normal(size=n), "f2": rng.normal(size=n)})
+    edges = pd.DataFrame(rng.integers(n, size=(350, 2)), columns=["txId1", "txId2"])
+    graph = make_graph(txs, edges, fit_scaler(txs))
+    part = trim(graph, layers)
+    assert len(part.x) < n  # something was trimmed
+    model = GraphSAGE(2, 16, layers).eval()
+    full = model(graph.x, graph.edges)[graph.known]
+    torch.testing.assert_close(model.forward_trimmed(part), full)

@@ -18,10 +18,11 @@ from sklearn.model_selection import ParameterGrid
 from sklearn.preprocessing import StandardScaler
 from torch import nn
 from torch_geometric.nn import SAGEConv
+from torch_geometric.utils import scatter
 
 from tracer import metrics
 from tracer.data import (
-    ILLICIT, NOT_FEATURES, UNKNOWN, check_no_future, load_transactions, split_by_time,
+    ILLICIT, NOT_FEATURES, UNKNOWN, Split, check_no_future, load_transactions, split_by_time,
 )
 from tracer.download import RAW_DIR
 from tracer.evaluation import evaluate, save
@@ -63,6 +64,44 @@ def make_graph(txs: pd.DataFrame, edges: pd.DataFrame, scaler: StandardScaler) -
     )
 
 
+@dataclass
+class Trimmed:
+    """The part of a graph that can affect the scores of labeled transactions."""
+    x: torch.Tensor
+    neighbours: torch.Tensor   # average features of each row's neighbours
+    edges: list[torch.Tensor]  # for each layer after the first
+    sizes: list[int]           # rows each of those layers has to output
+    y: torch.Tensor
+
+
+def trim(graph: Graph, layers: int) -> Trimmed:
+    """Drop work that cannot change the training loss.
+
+    Only labeled transactions count in the loss, so the last layer needs just
+    those, the layer before needs their neighbours too, and so on. The first
+    layer averages raw features, which never change, so that is done once.
+    """
+    source, target = graph.edges
+    hops = torch.full((len(graph.x),), layers)  # distance to a labeled transaction
+    hops[graph.known] = 0
+    for hop in range(1, layers):
+        reached = source[hops[target] == hop - 1]
+        hops[reached] = hops[reached].clamp(max=hop)
+
+    order = torch.argsort(hops, stable=True)
+    order = order[hops[order] < layers]
+    new_row = torch.full((len(graph.x),), -1)
+    new_row[order] = torch.arange(len(order))
+    sizes = [int((hops <= layers - 1 - i).sum()) for i in range(1, layers)]
+    mean = scatter(graph.x[source], target, dim_size=len(graph.x), reduce="mean")
+    source, target = new_row[source], new_row[target]
+    return Trimmed(
+        x=graph.x[order], neighbours=mean[order], sizes=sizes, y=graph.y[graph.known],
+        edges=[torch.stack([source, target])[:, (target >= 0) & (target < size)]
+               for size in sizes],
+    )
+
+
 class GraphSAGE(nn.Module):
     """Each layer mixes a transaction's own features with its neighbours' average."""
 
@@ -79,6 +118,16 @@ class GraphSAGE(nn.Module):
             x = self.dropout(torch.relu(norm(conv(x, edges))))
         return self.out(x).squeeze(1)
 
+    def forward_trimmed(self, graph: Trimmed):
+        """Same result as forward() for the labeled transactions, with less work."""
+        first = self.convs[0]
+        x = first.lin_l(graph.neighbours) + first.lin_r(graph.x)
+        x = self.dropout(torch.relu(self.norms[0](x)))
+        for conv, norm, edges, size in zip(
+                self.convs[1:], self.norms[1:], graph.edges, graph.sizes):
+            x = self.dropout(torch.relu(norm(conv((x, x[:size]), edges))))
+        return self.out(x).squeeze(1)
+
 
 def train(graph: Graph, settings: dict, epochs: int, seed: int, check=None) -> GraphSAGE:
     """Fit on the labeled transactions. `check(epoch, model)` runs every few epochs."""
@@ -86,10 +135,11 @@ def train(graph: Graph, settings: dict, epochs: int, seed: int, check=None) -> G
     model = GraphSAGE(graph.x.shape[1], settings["hidden"], settings["layers"])
     optimizer = torch.optim.Adam(model.parameters(), lr=0.005, weight_decay=1e-4)
     loss_fn = nn.BCEWithLogitsLoss(pos_weight=torch.tensor(settings["illicit_weight"]))
+    part = trim(graph, settings["layers"])
     for epoch in range(1, epochs + 1):
         model.train()
         optimizer.zero_grad()
-        loss = loss_fn(model(graph.x, graph.edges)[graph.known], graph.y[graph.known])
+        loss = loss_fn(model.forward_trimmed(part), part.y)
         loss.backward()
         optimizer.step()
         if check and epoch % CHECK_EVERY == 0:
@@ -114,9 +164,8 @@ def start_worker(threads: int) -> None:
     DATA = load()
 
 
-def tune_one(settings: dict) -> dict:
+def tune_on(split: Split, edges: pd.DataFrame, settings: dict) -> dict:
     """Train on steps 1-29 and find the best stopping point on steps 30-34."""
-    split, edges = DATA
     scaler = fit_scaler(split.train)
     tune_graph = make_graph(split.tune, edges, scaler)
     known = tune_graph.known.numpy()
@@ -134,14 +183,22 @@ def tune_one(settings: dict) -> dict:
     return best
 
 
-def score_seed(settings: dict, seed: int) -> np.ndarray:
-    """Retrain on steps 1-34 and score every transaction in steps 35-49."""
-    split, edges = DATA
-    past = pd.concat([split.train, split.tune])
-    check_no_future(past, split.test)
+def score_on(past: pd.DataFrame, test: pd.DataFrame, edges: pd.DataFrame,
+             settings: dict, seed: int) -> np.ndarray:
+    """Train on everything in `past` and score every transaction in `test`."""
+    check_no_future(past, test)
     scaler = fit_scaler(past)
     model = train(make_graph(past, edges, scaler), settings, settings["epochs"], seed)
-    return predict(model, make_graph(split.test, edges, scaler))
+    return predict(model, make_graph(test, edges, scaler))
+
+
+def tune_one(settings: dict) -> dict:
+    return tune_on(*DATA, settings)
+
+
+def score_seed(settings: dict, seed: int) -> np.ndarray:
+    split, edges = DATA
+    return score_on(pd.concat([split.train, split.tune]), split.test, edges, settings, seed)
 
 
 def main() -> None:

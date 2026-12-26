@@ -71,6 +71,28 @@ def evaluate(test: pd.DataFrame, scores: np.ndarray, cutoff: float) -> dict:
     return result
 
 
+def compare(test: pd.DataFrame, a: np.ndarray, b: np.ndarray, rounds: int = 1000) -> dict:
+    """PR-AUC of a minus b, with an interval over both time steps and seeds."""
+    known = (test["class"] != UNKNOWN).to_numpy()
+    y = (test["class"] == ILLICIT).to_numpy().astype(int)[known]
+    steps = test["step"].to_numpy()[known]
+    a, b = a[:, known], b[:, known]
+    rng = np.random.default_rng(0)
+
+    def difference(rows, seeds):
+        return float(np.mean([metrics.pr_auc(y[rows], a[s][rows])
+                              - metrics.pr_auc(y[rows], b[s][rows]) for s in seeds]))
+
+    everyone = np.arange(len(a))
+    return {
+        "mean": difference(np.arange(len(y)), everyone),
+        "ci95": metrics.bootstrap_steps(
+            steps, lambda rows: difference(rows, rng.choice(everyone, len(everyone))), rounds),
+        "before_shutdown": difference(np.flatnonzero(steps < SHUTDOWN), everyone),
+        "after_shutdown": difference(np.flatnonzero(steps >= SHUTDOWN), everyone),
+    }
+
+
 def save(result: dict, test: pd.DataFrame, scores: np.ndarray) -> None:
     """Write metrics to results/ and test scores to data/scores/, and print a summary."""
     name = result["model"]
