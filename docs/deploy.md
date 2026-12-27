@@ -13,7 +13,8 @@ backend has no public address; only the web page can call it. Neon runs Postgres
 2. **Vercel:** at [vercel.com/new](https://vercel.com/new), import this repository
    from GitHub. Leave the root directory as it is.
 3. Before deploying, add an environment variable named `DATABASE_URL` with the
-   connection string. Treat it like a password: never commit or share it.
+   connection string, for the Production environment. Without it the build fails.
+   Treat it like a password: never commit or share it.
 4. Deploy, then check that the page says "Example data".
 
 Each push to `main` then updates the demo.
