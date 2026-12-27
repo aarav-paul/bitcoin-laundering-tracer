@@ -6,17 +6,18 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi",
-    "pandas>=3.1.2",
     "psycopg[binary,pool]",
-    "pyarrow>=27.0.0",
     "uvicorn",
 ]
 
-# The app only needs the packages above. The experiments also need "ml", which is
-# installed by default. Leave it out with `uv sync --no-default-groups`.
+# The API only needs the packages above, which keeps it under Vercel's size limit.
+# Filling the database also needs "load", and the experiments need "ml". A plain
+# `uv sync` installs everything, and `uv sync --no-dev` installs only the API.
 [dependency-groups]
-dev = ["httpx", "pytest"]
+dev = ["httpx", "pytest", { include-group = "ml" }]
+load = ["pandas>=3.1.2", "pyarrow>=27.0.0"]
 ml = [
+    { include-group = "load" },
     "scikit-learn>=1.10.0",
     "scipy>=1.18.1",
     "torch<2.16",
@@ -25,7 +26,7 @@ ml = [
 ]
 
 [tool.uv]
-default-groups = ["dev", "ml"]
+default-groups = ["dev"]
 
 # On Linux, the normal torch download includes several GB of GPU libraries.
 [[tool.uv.index]]

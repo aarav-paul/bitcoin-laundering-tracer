@@ -11,7 +11,6 @@ data in place. It touches nothing else in the database.
 """
 
 import argparse
-import os
 from pathlib import Path
 
 import pandas as pd
@@ -19,8 +18,8 @@ import psycopg
 from psycopg import sql
 
 from tracer.app.demo import make_demo
+from tracer.app.settings import DATABASE_URL
 
-DATABASE_URL = os.environ.get("DATABASE_URL", "postgresql://tracer:tracer@localhost:5433/tracer")
 DATA = Path(__file__).resolve().parents[3] / "data" / "app"
 LABELS = {1: "illicit", 2: "licit", 3: "unknown"}
 RENAME = {"txId": "tx_id", "total_BTC": "total_btc", "fees": "fee_btc", "size": "size_bytes",

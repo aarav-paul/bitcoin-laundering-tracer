@@ -70,6 +70,8 @@ To use your own Postgres, set `DATABASE_URL`, for example `postgresql:///tracer`
 Loading replaces the app's tables: `about`, `periods`, `transactions`, `links` and
 `reasons`.
 
+To put it online, see [docs/deploy.md](docs/deploy.md).
+
 ## Data
 
 [Elliptic++](https://github.com/git-disl/EllipticPlusPlus) by Youssef Elmougy and

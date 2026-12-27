@@ -1770,21 +1770,32 @@ wheels = [
 name = "tracer"
 version = "0.1.0"
 source = { editable = "." }
-default-groups = ["dev", "ml"]
 dependencies = [
     { name = "fastapi" },
-    { name = "pandas" },
     { name = "psycopg", extra = ["binary", "pool"] },
-    { name = "pyarrow" },
     { name = "uvicorn" },
 ]
 
 [package.dev-dependencies]
 dev = [
     { name = "httpx" },
+    { name = "pandas" },
+    { name = "pyarrow" },
     { name = "pytest" },
+    { name = "scikit-learn" },
+    { name = "scipy" },
+    { name = "torch", version = "2.15.0", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'linux'" },
+    { name = "torch", version = "2.15.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "sys_platform == 'linux'" },
+    { name = "torch-geometric" },
+    { name = "xgboost" },
+]
+load = [
+    { name = "pandas" },
+    { name = "pyarrow" },
 ]
 ml = [
+    { name = "pandas" },
+    { name = "pyarrow" },
     { name = "scikit-learn" },
     { name = "scipy" },
     { name = "torch", version = "2.15.0", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'linux'" },
@@ -1796,18 +1807,30 @@ ml = [
 [package.metadata]
 requires-dist = [
     { name = "fastapi" },
-    { name = "pandas", specifier = ">=3.1.2" },
     { name = "psycopg", extras = ["binary", "pool"] },
-    { name = "pyarrow", specifier = ">=27.0.0" },
     { name = "uvicorn" },
 ]
 
 [package.metadata.requires-dev]
 dev = [
     { name = "httpx" },
+    { name = "pandas", specifier = ">=3.1.2" },
+    { name = "pyarrow", specifier = ">=27.0.0" },
     { name = "pytest" },
+    { name = "scikit-learn", specifier = ">=1.10.0" },
+    { name = "scipy", specifier = ">=1.18.1" },
+    { name = "torch", marker = "sys_platform != 'linux'", specifier = "<2.16" },
+    { name = "torch", marker = "sys_platform == 'linux'", specifier = "<2.16", index = "https://download.pytorch.org/whl/cpu" },
+    { name = "torch-geometric", specifier = ">=2.8.1" },
+    { name = "xgboost", specifier = ">=3.5.0" },
+]
+load = [
+    { name = "pandas", specifier = ">=3.1.2" },
+    { name = "pyarrow", specifier = ">=27.0.0" },
 ]
 ml = [
+    { name = "pandas", specifier = ">=3.1.2" },
+    { name = "pyarrow", specifier = ">=27.0.0" },
     { name = "scikit-learn", specifier = ">=1.10.0" },
     { name = "scipy", specifier = ">=1.18.1" },
     { name = "torch", marker = "sys_platform != 'linux'", specifier = "<2.16" },

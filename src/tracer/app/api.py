@@ -14,7 +14,7 @@ from psycopg import Connection
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
-from tracer.app.load import DATABASE_URL
+from tracer.app.settings import DATABASE_URL
 
 MAX_NODES = 60
 
@@ -32,12 +32,14 @@ SELECT source, target, others FROM (
 
 
 def only_read(db: Connection) -> None:
-    db.execute("SET default_transaction_read_only = on")
-    db.execute("SET statement_timeout = '5s'")
+    # Applied to each transaction, because hosted databases can share one
+    # connection between users and session settings would leak to them.
+    db.read_only = True
 
 
 def database(request: Request) -> Iterator[Connection]:
     with request.app.state.pool.connection() as db:
+        db.execute("SET LOCAL statement_timeout = '5s'")
         yield db
 
 
@@ -77,8 +79,10 @@ def follow(db: Connection, start: int, direction: str, hops: int, width: int,
 def create_app(url: str = DATABASE_URL) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        with ConnectionPool(url, min_size=1, max_size=5, configure=only_read,
-                            kwargs={"row_factory": dict_row, "autocommit": True}) as pool:
+        # A sleeping database drops its connections, so each is checked before use.
+        with ConnectionPool(url, min_size=0, max_size=5, configure=only_read,
+                            check=ConnectionPool.check_connection,
+                            kwargs={"row_factory": dict_row, "prepare_threshold": None}) as pool:
             app.state.pool = pool
             yield
 

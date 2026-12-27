@@ -1,4 +1,4 @@
-const API = process.env.API_URL ?? "http://localhost:8010";
+const API = (process.env.API_URL ?? "http://localhost:8010").replace(/\/$/, "");
 
 export type Period = {
   step: number; known_illicit: number; caught: number; missed: number;

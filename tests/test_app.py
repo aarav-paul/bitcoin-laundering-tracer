@@ -11,7 +11,8 @@ from psycopg.conninfo import make_conninfo
 
 from tracer.app.api import MAX_NODES, create_app
 from tracer.app.demo import make_demo
-from tracer.app.load import DATABASE_URL, is_loaded, load, prepare
+from tracer.app.load import is_loaded, load, prepare
+from tracer.app.settings import DATABASE_URL
 from tracer.app.text import number
 
 # Money flows 1 -> 3, 2 -> 3, 3 -> 4 -> 5 -> 3 (a loop). 100 pays 101 to 180.
@@ -160,3 +161,20 @@ def test_made_up_data_loads_and_is_labelled(url):
     (0.00005355, "0.00005355"), (191.0, "191"), (0.018, "0.018"), (11391.86, "11,392"), (0.0, "0")])
 def test_numbers_are_never_scientific(value, text):
     assert number(value) == text
+
+
+def test_settings_do_not_leak_to_the_next_user_of_a_connection(client):
+    client.get("/api/periods")
+    with client.app.state.pool.connection() as db:
+        assert db.execute("SHOW statement_timeout").fetchone()["statement_timeout"] != "5s"
+        assert db.execute("SHOW default_transaction_read_only").fetchone() == {
+            "default_transaction_read_only": "off"}
+
+
+def test_api_recovers_when_the_database_drops_its_connections(client, url):
+    assert client.get("/api/periods").status_code == 200
+    with client.app.state.pool.connection() as db:
+        pid = db.info.backend_pid
+    with psycopg.connect(url, autocommit=True) as admin:
+        admin.execute("SELECT pg_terminate_backend(%s)", (pid,))
+    assert client.get("/api/periods").status_code == 200
