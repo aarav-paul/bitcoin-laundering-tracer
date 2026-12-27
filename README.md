@@ -37,6 +37,10 @@ Also: [baselines](docs/baseline-results.md) and
 
 - An alert is a lead for review, not proof of a crime.
 - This is one dataset with one major shift, so the results may not carry over.
+- The dataset's original features may leak information between training and test
+  periods, according to
+  [other researchers](https://dfrws.org/wp-content/uploads/2026/04/DFRWS_USA_2026_Camera_Ready_Paper_65.pdf).
+  I didn't rebuild them, so real performance could be lower.
 - Most transactions have no label. Of the app's 1,500 real alerts, 1,074 can't be
   checked.
 - Many features are anonymized, so about 72% of what drives a score can't be

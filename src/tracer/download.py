@@ -43,9 +43,9 @@ CORE = [
              "9f5afbdde7bc3d91fb7a4655be55799d6504cd0063ae55a0753a5a41189932b8"),
 ]
 
-# Not used by default. See "Data traps" in project-overview.md: wallet features
-# are unsafe for time-based tests, the wallet-to-wallet graph has no timestamps,
-# and wallet labels are derived from transaction labels.
+# Not used by default. Wallet features are unsafe for time-based tests, the
+# wallet-to-wallet graph has no timestamps (arxiv.org/abs/2604.23494), and wallet
+# labels are derived from transaction labels (arxiv.org/abs/2610.24274).
 EXTRA = [
     DataFile("wallets_features.csv", "1mhrrobYdnaxYBIVK06EpKB2EwV-ERlce", 606463522,
              "317daca2810c355ddfdb8c0dab34cf11d1aa90567fe975090c7e5a901386eb77"),
